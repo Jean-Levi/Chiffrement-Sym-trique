@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+    <title>Chiffrement symétrique : DES, 3DES, AES</title>
+    <!-- CryptoJS (bibliothèque de chiffrement) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.2.0/crypto-js.min.js"></script>
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+        }
+
+        body {
+            background: linear-gradient(145deg, #f0f4fa 0%, #e2e8f0 100%);
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .card {
+            max-width: 1000px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(2px);
+            border-radius: 2rem;
+            box-shadow: 0 20px 35px -12px rgba(0, 0, 0, 0.2);
+            overflow: hidden;
+            transition: all 0.2s ease;
+        }
+
+        .header {
+            background: #1e293b;
+            color: white;
+            padding: 1.5rem 2rem;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-weight: 600;
+            font-size: 1.8rem;
+            letter-spacing: -0.3px;
+        }
+
+        .header p {
+            margin: 0.5rem 0 0;
+            opacity: 0.8;
+            font-size: 0.9rem;
+        }
+
+        .content {
+            padding: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.6rem;
+        }
+
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: #0f172a;
+            font-size: 0.95rem;
+        }
+
+        textarea, input, select {
+            width: 100%;
+            padding: 0.9rem 1rem;
+            font-size: 1rem;
+            border: 1px solid #cbd5e1;
+            border-radius: 1rem;
+            background: #ffffff;
+            transition: 0.2s;
+            font-family: 'JetBrains Mono', monospace, 'Courier New', monospace;
+        }
+
+        textarea {
+            min-height: 120px;
+            resize: vertical;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59,130,246,0.2);
+        }
+
+        .row-2col {
+            display: flex;
+            gap: 1.2rem;
+            flex-wrap: wrap;
+        }
+
+        .row-2col .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .info-badge {
+            background: #f1f5f9;
+            border-radius: 2rem;
+            padding: 0.5rem 1rem;
+            font-size: 0.8rem;
+            color: #334155;
+            margin-top: 0.5rem;
+            display: inline-block;
+        }
+
+        .key-length-hint {
+            font-size: 0.75rem;
+            color: #475569;
+            margin-top: 0.3rem;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin: 1.8rem 0 1rem;
+        }
+
+        button {
+            flex: 1;
+            background: #1e293b;
+            border: none;
+            color: white;
+            font-weight: 600;
+            padding: 0.85rem 0;
+            border-radius: 2rem;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        button.encrypt {
+            background: #0f3b2c;
+        }
+        button.encrypt:hover {
+            background: #1e4a3a;
+            transform: translateY(-2px);
+        }
+
+        button.decrypt {
+            background: #4a1d2c;
+        }
+        button.decrypt:hover {
+            background: #5e2a3c;
+            transform: translateY(-2px);
+        }
+
+        button.clear-btn {
+            background: #475569;
+        }
+        button.clear-btn:hover {
+            background: #1e293b;
+        }
+
+        button:hover {
+            filter: brightness(1.05);
+            transform: translateY(-1px);
+        }
+
+        .result-area {
+            background: #f8fafc;
+            border-radius: 1.2rem;
+            padding: 1rem;
+            border: 1px solid #e2e8f0;
+            margin-top: 1rem;
+        }
+
+        .result-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            flex-wrap: wrap;
+            margin-bottom: 0.5rem;
+        }
+
+        .copy-btn {
+            background: #3b82f6;
+            border: none;
+            padding: 0.4rem 1rem;
+            border-radius: 2rem;
+            font-size: 0.75rem;
+            font-weight: 500;
+            color: white;
+            cursor: pointer;
+        }
+
+        .copy-btn:hover {
+            background: #2563eb;
+        }
+
+        pre {
+            background: #0f172a;
+            color: #e2e8f0;
+            padding: 1rem;
+            border-radius: 1rem;
+            overflow-x: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            font-family: monospace;
+            margin: 0.5rem 0 0;
+            font-size: 0.9rem;
+        }
+
+        .error-message {
+            color: #b91c1c;
+            background: #fee2e2;
+            padding: 0.6rem 1rem;
+            border-radius: 1rem;
+            margin-top: 1rem;
+            font-size: 0.85rem;
+            font-weight: 500;
+        }
+
+        hr {
+            margin: 1.5rem 0;
+            border-color: #e2e8f0;
+        }
+
+        footer {
+            font-size: 0.7rem;
+            text-align: center;
+            padding: 1rem;
+            color: #5b6e8c;
+            background: #f1f5f9;
+        }
+        @media (max-width: 640px) {
+            .content { padding: 1.5rem; }
+            button { padding: 0.7rem 0; }
+        }
+    </style>
+</head>
+<body>
+<div class="card">
+    <div class="header">
+        <h1>🔐 Chiffrement symétrique</h1>
+        <p>DES · Triple DES · AES | clé personnalisée (mode ECB + PKCS7)</p>
+    </div>
+    <div class="content">
+        <!-- zone texte clair / cipher -->
+        <div class="form-group">
+            <label>📄 Texte (clair ou chiffré) :</label>
+            <textarea id="inputText" placeholder="Saisissez votre message, ou le texte chiffré en base64..."></textarea>
+        </div>
+
+        <div class="row-2col">
+            <div class="form-group">
+                <label>🔑 Clé secrète (UTF-8) :</label>
+                <input type="text" id="secretKey" placeholder="Ex: maCleSecrète" autocomplete="off">
+                <div class="key-length-hint" id="keyLengthHint">Longueur attendue : --</div>
+            </div>
+            <div class="form-group">
+                <label>⚙️ Algorithme :</label>
+                <select id="algorithm">
+                    <option value="DES">DES (56 bits / 8 octets)</option>
+                    <option value="TripleDES">Triple DES (168 bits / 24 octets)</option>
+                    <option value="AES">AES (128/192/256 bits)</option>
+                </select>
+                <div class="info-badge" id="algoInfo">ECB mode + PKCS7 padding</div>
+            </div>
+        </div>
+
+        <div class="button-group">
+            <button id="encryptBtn" class="encrypt">🔒 CHIFFRER ➕</button>
+            <button id="decryptBtn" class="decrypt">🔓 DÉCHIFFRER ➖</button>
+            <button id="clearBtn" class="clear-btn">🧹 Effacer tout</button>
+        </div>
+
+        <div class="result-area">
+            <div class="result-label">
+                <span><strong>📋 Résultat :</strong></span>
+                <button id="copyResultBtn" class="copy-btn">Copier</button>
+            </div>
+            <pre id="resultOutput">-- Aucune opération effectuée --</pre>
+        </div>
+        <div id="errorMsg" class="error-message" style="display: none;"></div>
+    </div>
+    <footer>
+        ⚠️ Mode ECB (usage pédagogique) – Ne convient pas aux données sensibles sans authentification.
+        La clé doit être exactement de la taille requise (en octets UTF‑8).
+    </footer>
+</div>
+
+<script>
+    (function() {
+        // Récupération des éléments DOM
+        const inputText = document.getElementById('inputText');
+        const secretKey = document.getElementById('secretKey');
+        const algorithmSelect = document.getElementById('algorithm');
+        const encryptBtn = document.getElementById('encryptBtn');
+        const decryptBtn = document.getElementById('decryptBtn');
+        const clearBtn = document.getElementById('clearBtn');
+        const copyResultBtn = document.getElementById('copyResultBtn');
+        const resultOutput = document.getElementById('resultOutput');
+        const errorDiv = document.getElementById('errorMsg');
+        const keyLengthHint = document.getElementById('keyLengthHint');
+        const algoInfoSpan = document.getElementById('algoInfo');
+
+        // Helper : afficher une erreur utilisateur (disparaît après 4s ou au prochain click)
+        let errorTimeout;
+        function showError(message) {
+            if (errorTimeout) clearTimeout(errorTimeout);
+            errorDiv.textContent = message;
+            errorDiv.style.display = 'block';
+            errorTimeout = setTimeout(() => {
+                errorDiv.style.display = 'none';
+            }, 5000);
+        }
+
+        function clearError() {
+            if (errorTimeout) clearTimeout(errorTimeout);
+            errorDiv.style.display = 'none';
+            errorDiv.textContent = '';
+        }
+
+        // Mettre à jour l'affichage de la longueur de clé attendue selon l'algorithme
+        function updateKeyLengthHint() {
+            const algo = algorithmSelect.value;
+            let expected = '';
+            if (algo === 'DES') {
+                expected = '🔑 8 octets (ex: "12345678") → 8 caractères ASCII/UTF-8';
+            } else if (algo === 'TripleDES') {
+                expected = '🔑 24 octets (ex: "24caracteres!1234567890")';
+            } else if (algo === 'AES') {
+                expected = '🔑 16, 24 ou 32 octets (AES‑128/192/256)';
+            }
+            keyLengthHint.textContent = expected;
+            // petite note sur ECB
+            algoInfoSpan.textContent = `Mode ECB + PKCS7 (${algo === 'AES' ? 'AES' : (algo === 'DES' ? 'DES' : '3DES')})`;
+        }
+
+        // Vérifier si la clé a une longueur valide (en octets UTF-8)
+        function isKeyLengthValid(algo, keyStr) {
+            // Compter les octets UTF-8 (caractères multi-octets comptent multiple)
+            const encoder = new TextEncoder(); // API moderne pour compter les octets
+            const byteLength = encoder.encode(keyStr).length;
+            
+            if (algo === 'DES') {
+                return byteLength === 8;
+            } else if (algo === 'TripleDES') {
+                return byteLength === 24;
+            } else if (algo === 'AES') {
+                return (byteLength === 16 || byteLength === 24 || byteLength === 32);
+            }
+            return false;
+        }
+
+        // Obtenir l'objet CryptoJS correspondant à l'algorithme
+        function getCryptoAlgorithm(algo) {
+            if (algo === 'DES') return CryptoJS.DES;
+            if (algo === 'TripleDES') return CryptoJS.TripleDES;
+            if (algo === 'AES') return CryptoJS.AES;
+            throw new Error('Algorithme inconnu');
+        }
+
+        // Chiffrement : texte clair -> base64 (ciphertext)
+        function encryptText(plainText, keyStr, algo) {
+            const keyWordArray = CryptoJS.enc.Utf8.parse(keyStr);
+            const cryptoAlgo = getCryptoAlgorithm(algo);
+            const encrypted = cryptoAlgo.encrypt(plainText, keyWordArray, {
+                mode: CryptoJS.mode.ECB,
+                padding: CryptoJS.pad.Pkcs7
+            });
+            // retourne le texte chiffré en base64 standard
+            return encrypted.toString();
+        }
+
+        // Déchiffrement : base64 -> texte clair UTF-8
+        function decryptText(cipherBase64, keyStr, algo) {
+            const keyWordArray = CryptoJS.enc.Utf8.parse(keyStr);
+            const cryptoAlgo = getCryptoAlgorithm(algo);
+            const decrypted = cryptoAlgo.decrypt(cipherBase64, keyWordArray, {
+                mode: CryptoJS.mode.ECB,
+                padding: CryptoJS.pad.Pkcs7
+            });
+            // Conversion en chaîne UTF-8
+            const plainText = decrypted.toString(CryptoJS.enc.Utf8);
+            if (!plainText && cipherBase64.trim() !== "") {
+                throw new Error("Déchiffrement invalide : clé incorrecte ou texte corrompu.");
+            }
+            return plainText;
+        }
+
+        // Action principale : chiffrer
+        function handleEncrypt() {
+            clearError();
+            const text = inputText.value;
+            const key = secretKey.value;
+            const algo = algorithmSelect.value;
+
+            if (!text) {
+                showError("❌ Veuillez saisir un texte à chiffrer.");
+                return;
+            }
+            if (!key) {
+                showError("❌ Vous devez spécifier une clé secrète.");
+                return;
+            }
+
+            // Vérification de la longueur de la clé
+            if (!isKeyLengthValid(algo, key)) {
+                const encoder = new TextEncoder();
+                const byteLen = encoder.encode(key).length;
+                let needed = '';
+                if (algo === 'DES') needed = '8 octets';
+                else if (algo === 'TripleDES') needed = '24 octets';
+                else needed = '16, 24 ou 32 octets';
+                showError(`❌ Clé invalide pour ${algo}. Longueur actuelle : ${byteLen} octet(s). Requis : ${needed}. Vérifiez votre clé (caractères accentués comptent multiple).`);
+                return;
+            }
+
+            try {
+                const cipherResult = encryptText(text, key, algo);
+                resultOutput.textContent = cipherResult;
+                // Optionnel : copier automatiquement? non, mais on met à jour
+            } catch (err) {
+                console.error(err);
+                showError(`Erreur lors du chiffrement : ${err.message || 'clé ou données invalides'}`);
+                resultOutput.textContent = '-- Échec du chiffrement --';
+            }
+        }
+
+        // Action principale : déchiffrer
+        function handleDecrypt() {
+            clearError();
+            const cipherText = inputText.value;
+            const key = secretKey.value;
+            const algo = algorithmSelect.value;
+
+            if (!cipherText) {
+                showError("❌ Veuillez saisir le texte chiffré (en base64) à déchiffrer.");
+                return;
+            }
+            if (!key) {
+                showError("❌ La clé secrète est obligatoire pour déchiffrer.");
+                return;
+            }
+
+            // Vérification de la longueur de clé
+            if (!isKeyLengthValid(algo, key)) {
+                const encoder = new TextEncoder();
+                const byteLen = encoder.encode(key).length;
+                let needed = '';
+                if (algo === 'DES') needed = '8 octets';
+                else if (algo === 'TripleDES') needed = '24 octets';
+                else needed = '16, 24 ou 32 octets';
+                showError(`❌ Clé invalide pour ${algo}. Longueur actuelle : ${byteLen} octet(s). Requis : ${needed}.`);
+                return;
+            }
+
+            try {
+                const decryptedPlain = decryptText(cipherText, key, algo);
+                resultOutput.textContent = decryptedPlain;
+            } catch (err) {
+                console.error(err);
+                let errorMsg = err.message || 'Échec du déchiffrement. Vérifiez la clé, le texte chiffré (base64) et l\'algorithme.';
+                showError(`⚠️ ${errorMsg}`);
+                resultOutput.textContent = '-- Déchiffrement impossible --';
+            }
+        }
+
+        // Effacer tous les champs
+        function clearAll() {
+            inputText.value = '';
+            secretKey.value = '';
+            resultOutput.textContent = '-- Aucune opération effectuée --';
+            clearError();
+            // Optionnel : reset des hints
+            updateKeyLengthHint();
+        }
+
+        // Copier le résultat dans le presse-papiers
+        function copyResult() {
+            const textToCopy = resultOutput.textContent;
+            if (!textToCopy || textToCopy === '-- Aucune opération effectuée --' || textToCopy === '-- Échec du chiffrement --' || textToCopy === '-- Déchiffrement impossible --') {
+                showError("Rien à copier (aucun résultat valide).");
+                return;
+            }
+            navigator.clipboard.writeText(textToCopy).then(() => {
+                // feedback visuel temporaire
+                const originalText = copyResultBtn.textContent;
+                copyResultBtn.textContent = '✓ Copié !';
+                setTimeout(() => {
+                    copyResultBtn.textContent = originalText;
+                }, 1500);
+            }).catch(() => {
+                showError("Impossible de copier manuellement.");
+            });
+        }
+
+        // Raccourcis & listeners
+        algorithmSelect.addEventListener('change', () => {
+            updateKeyLengthHint();
+            clearError();
+        });
+        encryptBtn.addEventListener('click', handleEncrypt);
+        decryptBtn.addEventListener('click', handleDecrypt);
+        clearBtn.addEventListener('click', clearAll);
+        copyResultBtn.addEventListener('click', copyResult);
+
+        // initialisation des indications
+        updateKeyLengthHint();
+
+        // Option: validation live légère sur la longueur de clé (style info)
+        secretKey.addEventListener('input', function() {
+            const algo = algorithmSelect.value;
+            const key = this.value;
+            if (key.length === 0) {
+                keyLengthHint.style.color = '#475569';
+                return;
+            }
+            const encoder = new TextEncoder();
+            const byteLen = encoder.encode(key).length;
+            let valid = false;
+            if (algo === 'DES') valid = (byteLen === 8);
+            else if (algo === 'TripleDES') valid = (byteLen === 24);
+            else if (algo === 'AES') valid = (byteLen === 16 || byteLen === 24 || byteLen === 32);
+            
+            if (valid) {
+                keyLengthHint.style.color = '#15803d';
+                keyLengthHint.innerHTML = `✅ Longueur correcte : ${byteLen} octet(s)`;
+            } else {
+                keyLengthHint.style.color = '#b91c1c';
+                let needed = '';
+                if (algo === 'DES') needed = '8 octets';
+                else if (algo === 'TripleDES') needed = '24 octets';
+                else needed = '16/24/32 octets';
+                keyLengthHint.innerHTML = `⚠️ Longueur actuelle : ${byteLen} octet(s) | Requis : ${needed}`;
+                async function saveToHistory(input, output, operation, algorithm, key, userId = null) {
+    try {
+        const response = await fetch('api.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                action: 'log',
+                algorithm: algorithm,
+                input: input,
+                output: output,
+                operation: operation,
+                key: key,
+                user_id: userId
+            })
+        });
+        const data = await response.json();
+        if (data.status !== 'ok') {
+            console.warn('Erreur lors de l’enregistrement :', data.error);
+        }
+    } catch (err) {
+        console.error('Erreur réseau :', err);
+        
+    }
+}
+            }
+        });
+    })();
+</script>
+</body>
+</html>
